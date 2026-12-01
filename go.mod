@@ -1,4 +1,4 @@
-module github.com/Drawever/claude-context-badge
+module github.com/oukhrib/claude-context-badge
 
 go 1.24
 

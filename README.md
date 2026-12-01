@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Drawever/claude-context-badge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Drawever/claude-context-badge?label=release&color=3b82f6"></a>
+  <a href="https://github.com/oukhrib/claude-context-badge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/oukhrib/claude-context-badge?label=release&color=3b82f6"></a>
   <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?logo=apple">
   <img alt="Linux x86_64 and arm64" src="https://img.shields.io/badge/Linux-x86__64%20%7C%20arm64-111?logo=linux&logoColor=white">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e"></a>
@@ -46,12 +46,12 @@ The Claude desktop app doesn't show how big a session's context is or how long i
 Paste this in Terminal. It installs the latest release into Applications and opens it:
 
 ```bash
-curl -fsSL https://github.com/Drawever/claude-context-badge/releases/latest/download/ContextBadge.zip -o /tmp/cb.zip && ditto -x -k /tmp/cb.zip /Applications && open "/Applications/Context Badge.app"
+curl -fsSL https://github.com/oukhrib/claude-context-badge/releases/latest/download/ContextBadge.zip -o /tmp/cb.zip && ditto -x -k /tmp/cb.zip /Applications && open "/Applications/Context Badge.app"
 ```
 
 Then press **⌘R** in Claude. That's it: Context Badge adds itself to your login items (macOS shows "Login Item Added") and its icon appears in the menu bar.
 
-You can also download **ContextBadge.zip** from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and open it. The app is signed but not yet notarized by Apple, so macOS blocks it the first time: open **System Settings → Privacy & Security** and click **Open Anyway** once.
+You can also download **ContextBadge.zip** from [Releases](https://github.com/oukhrib/claude-context-badge/releases/latest) and open it. The app is signed but not yet notarized by Apple, so macOS blocks it the first time: open **System Settings → Privacy & Security** and click **Open Anyway** once.
 
 Universal app for Apple silicon and Intel, macOS 13 Ventura or later.
 
@@ -60,10 +60,10 @@ Universal app for Apple silicon and Intel, macOS 13 Ventura or later.
 For the [official Claude desktop app for Linux](https://code.claude.com/docs/en/desktop-linux) (beta: Ubuntu 22.04+, Debian 12+, x86_64 or arm64):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Drawever/claude-context-badge/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/oukhrib/claude-context-badge/main/install.sh | bash
 ```
 
-Or download `ctx-badge-linux-amd64` / `ctx-badge-linux-arm64` from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and run it with `install`. It adds **Context Badge** to your app menu and to autostart, and starts a tray icon. Reload Claude with **Ctrl+R**.
+Or download `ctx-badge-linux-amd64` / `ctx-badge-linux-arm64` from [Releases](https://github.com/oukhrib/claude-context-badge/releases/latest) and run it with `install`. It adds **Context Badge** to your app menu and to autostart, and starts a tray icon. Reload Claude with **Ctrl+R**.
 
 Tray icons show in KDE, Xfce, Cinnamon and Budgie, and in GNOME with the AppIndicator extension (on by default in Ubuntu).
 
@@ -164,7 +164,7 @@ ctx-badge uninstall   remove everything
 Needs Go 1.24+, and Xcode for the macOS app.
 
 ```bash
-git clone https://github.com/Drawever/claude-context-badge && cd claude-context-badge
+git clone https://github.com/oukhrib/claude-context-badge && cd claude-context-badge
 ./build.sh
 ```
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # claude-ctx-badge command-line installer (macOS without the app, or Linux). Safe to re-run.
-#   curl -fsSL https://raw.githubusercontent.com/Drawever/claude-context-badge/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/oukhrib/claude-context-badge/main/install.sh | bash
 # Downloads one self-contained binary and runs `ctx-badge install`.
 set -euo pipefail
 
-REPO="${CTX_BADGE_REPO:-Drawever/claude-context-badge}"
+REPO="${CTX_BADGE_REPO:-oukhrib/claude-context-badge}"
 die() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
 case "$(uname -s)/$(uname -m)" in
