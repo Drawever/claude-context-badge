@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Source of docs/menu.png (rendered by docs/render.sh): the macOS menu bar menu, as built in menubar_darwin.m. -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 720px; height: 460px; overflow: hidden;
+    font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: linear-gradient(160deg, #6b7a99 0%, #8e8aa8 45%, #b7a0a0 100%);
+    position: relative; color: #fff;
+  }
+  .bar { height: 30px; display: flex; align-items: center; justify-content: flex-end; gap: 22px; padding: 0 18px;
+    background: rgba(40, 44, 60, .35); backdrop-filter: blur(20px); font-weight: 500; }
+  .bar .ic { width: 22px; height: 16px; opacity: .92; }
+  .bar .on { background: rgba(255,255,255,.22); border-radius: 5px; padding: 3px 6px; margin: -3px -6px; }
+  .menu {
+    position: absolute; top: 34px; left: 262px; width: 372px; padding: 5px;
+    background: rgba(40, 40, 46, .82); backdrop-filter: blur(30px);
+    border-radius: 11px; box-shadow: 0 18px 50px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.18);
+  }
+  .it { height: 24px; display: flex; align-items: center; padding: 0 10px 0 24px; border-radius: 5px; color: #ececf0; position: relative; white-space: nowrap; }
+  .it.dim { color: rgba(255,255,255,.5); }
+  .it.title { font-weight: 700; color: #fff; }
+  .it.hl { background: #2d6be6; color: #fff; }
+  .it .k { margin-left: auto; color: rgba(255,255,255,.45); }
+  .it.hl .k { color: rgba(255,255,255,.8); }
+  .it .chk { position: absolute; left: 8px; font-size: 12px; }
+  .sep { height: 1px; background: rgba(255,255,255,.12); margin: 5px 10px; }
+</style></head><body>
+<div class="bar">
+  <svg class="ic" viewBox="0 0 22 16" fill="none" stroke="#fff"><path d="M11 2.5v11" stroke-width="0"/><circle cx="11" cy="8" r="5.5" stroke-width="1.5"/><path d="M11 5v3l2 1.5" stroke-width="1.5" stroke-linecap="round"/></svg>
+  <svg class="ic" viewBox="0 0 22 16" fill="#fff"><path d="M3 11.5a10 10 0 0 1 16 0l-1.6 1.3a8 8 0 0 0-12.8 0z"/><path d="M6 13.6a6 6 0 0 1 10 0L14.3 15a4 4 0 0 0-6.6 0z"/></svg>
+  <span class="on"><svg class="ic" viewBox="0 0 22 16" fill="none" stroke="#fff"><rect x="1.75" y="3.25" width="18.5" height="9.5" rx="4.75" stroke-width="1.5"/><circle cx="7" cy="8" r="2.4" fill="#fff" stroke="none"/><path d="M11.8 8h4.8" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  <span>Tue 1 Dec&nbsp; 12:58</span>
+</div>
+<div class="menu">
+  <div class="it title">Context Badge</div>
+  <div class="it dim">Badge on · 48 sessions · 2 Claude apps</div>
+  <div class="it dim">Added to a new Claude build — press ⌘R in Claude</div>
+  <div class="sep"></div>
+  <div class="it">Pause Badge</div>
+  <div class="it hl">Customize Badge…<span class="k">⌘,</span></div>
+  <div class="it">Show Log</div>
+  <div class="sep"></div>
+  <div class="it"><span class="chk">✓</span>Open at Login</div>
+  <div class="it">Uninstall…</div>
+  <div class="sep"></div>
+  <div class="it">Quit Context Badge<span class="k">⌘Q</span></div>
+</div>
+</body></html>

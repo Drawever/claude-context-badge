@@ -1,120 +1,181 @@
-# claude-ctx-badge
+<p align="center">
+  <img src="assets/icon-256.png" width="112" alt="Context Badge icon">
+</p>
 
-A small tag on every session in the **Claude desktop app** sidebar (macOS and Linux), showing how big its context is and how long it has been idle:
+<h1 align="center">Context Badge for Claude</h1>
 
-```
-Session compaction and token usage   ● 290k · 8m
-Badge test                           ● 73k · 45m
-Movies                               ● 810k · 36d
-```
+<p align="center">
+  <b>See the context size and idle time of every Claude Code session, right in the Claude desktop app sidebar.</b><br>
+  Know which sessions are getting big and which are about to lose their prompt cache, before you send the next message.
+</p>
 
-**Why:** Claude's prompt cache lasts about an hour. Coming back to a large session after that means its whole context is re-read at full price. The tag shows which sessions are big and which are about to go cold, so you can decide to `/compact`, start fresh, or come back in time.
+<p align="center">
+  <a href="https://github.com/Drawever/claude-context-badge/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Drawever/claude-context-badge?label=release&color=3b82f6"></a>
+  <img alt="macOS 13+" src="https://img.shields.io/badge/macOS-13%2B-111?logo=apple">
+  <img alt="Linux x86_64 and arm64" src="https://img.shields.io/badge/Linux-x86__64%20%7C%20arm64-111?logo=linux&logoColor=white">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e"></a>
+</p>
 
-> Unofficial community tool, not made or supported by Anthropic. It changes a file in Claude's local web cache; an app update can change how that works at any time.
+<p align="center">
+  <img src="docs/hero.png" alt="Claude desktop sidebar with a colored badge on each session showing its context size in tokens and how long it has been idle">
+</p>
+
+## Why
+
+Every message in a Claude Code session re-sends the whole conversation. Claude's **prompt cache** makes that cheap and fast, but only for about an hour after the last message. Come back to a large session after the cache has expired and the entire context is processed again at full price, which costs more and uses up your plan's limits faster.
+
+The Claude desktop app doesn't show how big a session's context is or how long it has been idle. **Context Badge** adds both to every session in the sidebar, colored by urgency, so you can decide at a glance whether to `/compact`, start a fresh session, or get back to it while the cache is still warm.
+
+## Features
+
+- **Context size per session**: the tokens in the conversation's latest turn (`290k`), read from Claude Code's own transcripts
+- **Idle time per session**: how long since its last activity (`38m`, `19h`, `2d`)
+- **Color by urgency**: a big session only turns red once it has also been idle long enough for its cache to be at risk
+- **Live**: updates every 30 seconds, and as you scroll or switch sessions
+- **Several Claude apps**: works with every Claude desktop app and data folder on the machine, including custom ones (`Claude-B`, …)
+- **Survives Claude updates**: when Claude ships a new web build, the badge is added to it within seconds
+- **Menu bar app (macOS) and tray app (Linux)**: pause, customize, open at login, one-click uninstall
+- **Customizable**: thresholds, colors and layout live in one small JavaScript file
+- **Private and local**: nothing leaves your computer, and no titles, prompts or replies are read or served
+- **One self-contained binary**: no Python, Node or other runtime to install
 
 ## Install
 
-1. Download **ContextBadge.zip** from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and open it.
-2. Open **Context Badge**. It offers to move itself to Applications and adds itself to your login items (macOS shows "Login Item Added").
-3. Press `⌘R` in Claude (or reopen it).
+### macOS
 
-Or, from Terminal (installs the latest release into Applications and opens it):
+Paste this in Terminal. It installs the latest release into Applications and opens it:
 
 ```bash
 curl -fsSL https://github.com/Drawever/claude-context-badge/releases/latest/download/ContextBadge.zip -o /tmp/cb.zip && ditto -x -k /tmp/cb.zip /Applications && open "/Applications/Context Badge.app"
 ```
 
-That's it. A small pill icon in the menu bar shows that it's running:
+Then press **⌘R** in Claude. That's it: Context Badge adds itself to your login items (macOS shows "Login Item Added") and its icon appears in the menu bar.
 
-- **Pause / Resume Badge**: put Claude's original file back, or add the badge again
-- **Customize Badge…**: edit colors, thresholds and layout (see below)
-- **Open at Login**: on by default
-- **Uninstall…**: puts Claude's original file back, removes everything and moves the app to the Trash
+You can also download **ContextBadge.zip** from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and open it. The app is signed but not yet notarized by Apple, so macOS blocks it the first time: open **System Settings → Privacy & Security** and click **Open Anyway** once.
 
-It's one self-contained universal app (Apple silicon + Intel), with no Python or other dependencies. When Claude ships a new web build, the app adds the badge to it within seconds; press `⌘R` to pick it up.
+Universal app for Apple silicon and Intel, macOS 13 Ventura or later.
 
-> **First launch of an unsigned build:** macOS blocks apps that aren't notarized by Apple. Open System Settings → Privacy & Security, scroll down and click **Open Anyway** (once). Builds signed with a Developer ID and notarized (see *Build from source*) open normally.
+### Linux
 
-**Command line instead (no menu bar icon):**
+For the [official Claude desktop app for Linux](https://code.claude.com/docs/en/desktop-linux) (beta: Ubuntu 22.04+, Debian 12+, x86_64 or arm64):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Drawever/claude-context-badge/main/install.sh | bash
 ```
 
-This installs the same program as `~/.claude-ctx-badge/ctx-badge` with a login agent. Use one or the other, not both.
+Or download `ctx-badge-linux-amd64` / `ctx-badge-linux-arm64` from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and run it with `install`. It adds **Context Badge** to your app menu and to autostart, and starts a tray icon. Reload Claude with **Ctrl+R**.
 
-## Linux
+Tray icons show in KDE, Xfce, Cinnamon and Budgie, and in GNOME with the AppIndicator extension (on by default in Ubuntu).
 
-For the official Claude desktop app for Linux (beta: Ubuntu 22.04+, Debian 12+; x86_64 or arm64). Download `ctx-badge-linux-amd64` (or `-arm64`) from [Releases](https://github.com/Drawever/claude-context-badge/releases/latest) and run it once:
+### Windows
 
-```bash
-chmod +x ctx-badge-linux-amd64 && ./ctx-badge-linux-amd64 install
-```
-
-It copies itself to `~/.claude-ctx-badge/`, adds **Context Badge** to your app menu and to autostart (`~/.config/autostart/`), and starts a tray icon with the same menu as on macOS. Reload Claude with `Ctrl+R`. Tray icons show in KDE, Xfce, Cinnamon and Budgie, and in GNOME with the AppIndicator extension (on by default in Ubuntu). Without a desktop session it runs without an icon. Uninstall from the tray menu, or `~/.claude-ctx-badge/ctx-badge uninstall`.
-
-Windows isn't supported yet: Chromium on Windows stores its cache in a different format (blockfile), which needs its own patcher.
+Not supported yet. Chromium on Windows stores its cache in a different format, which needs its own implementation. Contributions are welcome.
 
 ## Colors
 
-The color is the **lower** of two levels, so a big session only turns red once it has been idle long enough for its cache to be at risk:
+The color is the **lower** of the size level and the idle level:
 
-| | Context size | Idle time |
-|---|---|---|
-| 🔵 | < 50k | < 15 min |
-| 🟢 | < 100k | 15–30 min |
-| 🟠 | < 300k | 30–45 min |
-| 🔴 | ≥ 300k | ≥ 45 min |
+| Badge | Context size | Idle time | Meaning |
+|---|---|---|---|
+| 🔵 blue | < 50k | < 15 min | small, or in active use |
+| 🟢 green | < 100k | 15–30 min | fine |
+| 🟠 orange | < 300k | 30–45 min | large and cooling down: consider `/compact` |
+| 🔴 red | ≥ 300k | ≥ 45 min | large and its cache is about to expire, or already has |
+
+A 400k session you're actively working in stays blue. The same session left idle for 50 minutes turns red, because the next message would re-process all 400k tokens.
+
+## The menu
+
+<p align="center">
+  <img src="docs/menu.png" width="540" alt="Context Badge menu bar menu with Pause Badge, Customize Badge, Show Log, Open at Login and Uninstall">
+</p>
+
+- **Pause / Resume Badge**: puts Claude's original file back, or adds the badge again
+- **Customize Badge…**: edit thresholds, colors and layout
+- **Show Log**: what the helper did, for troubleshooting
+- **Open at Login**: on by default
+- **Uninstall…**: puts Claude's original file back, removes all settings and moves the app to the Trash
 
 ## Customize
 
-Choose **Customize Badge…** in the menu (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Save it, wait about 10 seconds, then press `⌘R` in Claude. Delete the file to go back to the built-in badge.
+Choose **Customize Badge…** (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Change the thresholds, colors or text, save, wait about 10 seconds and press ⌘R (Ctrl+R on Linux) in Claude. Delete the file to go back to the built-in badge.
+
+## FAQ
+
+**How do I see how many tokens a Claude Code session is using?**
+Install Context Badge: every session in the Claude desktop sidebar then shows its current context size. The number is the session's latest turn as reported by Claude: input, cache reads, cache writes and output.
+
+**What happens when Claude's prompt cache expires?**
+Nothing visible, but the next message in that session processes the whole conversation again without the cache discount. For a session with hundreds of thousands of tokens, that one message costs much more than usual and counts more against your usage limits. The idle time on the badge tells you when that's about to happen.
+
+**Should I `/compact` or start a new session?**
+If the session is orange or red and you still need its history, `/compact` summarizes it into a much smaller context. If the task is done, start fresh. Context Badge only shows the numbers; the decision is yours.
+
+**Does it work with the Claude Code CLI in the terminal?**
+No. It decorates the session list of the Claude desktop app (Code tab). The CLI has no sidebar to add badges to.
+
+**Does it send my data anywhere?**
+No. A small helper on your computer reads token counts and timestamps from Claude Code's local files and serves them only to `127.0.0.1`. It never reads or serves session titles, prompts or replies, and makes no network requests.
+
+**Will a Claude update break it?**
+New Claude web builds are picked up automatically. If Anthropic changes the sidebar's structure, the badges may stop appearing until Context Badge is updated; Claude itself keeps working normally.
+
+**Is this made by Anthropic?**
+No. It's an unofficial community tool and isn't affiliated with or endorsed by Anthropic.
 
 ## How it works
 
 ```
-~/.claude/projects/*/<session>.jsonl          token usage of each reply
-~/Library/Application Support/Claude/
-  claude-code-sessions/**/local_*.json        sidebar id → transcript, last activity
+~/.claude/projects/*/<session>.jsonl              token usage of each reply
+<Claude data folder>/claude-code-sessions/…        sidebar session → transcript, last activity
         │
         ▼
-Context Badge.app (menu bar, login item)  or  ctx-badge serve (login agent)
-  ├─ 127.0.0.1:47821  GET /sessions           {id: {tokens, last}}
-  └─ every 10 s: finds the start-up script claude.ai loads (index-*.js) in Claude's
-     Chromium disk cache and appends badge.js to it (original backed up first)
+Context Badge (menu bar / tray app, or `ctx-badge serve`)
+  ├─ 127.0.0.1:47821  GET /sessions                {session id: {tokens, last}}
+  └─ every 10 s: for each Claude data folder, finds the start-up script claude.ai loads (index-*.js)
+     in Claude's Chromium disk cache and appends badge.js to it (the original is backed up first)
         │
         ▼
-Claude loads the cached script → the badge tags each sidebar row via data-row-key
+Claude loads the cached script → badge.js tags each sidebar row and refreshes every 30 s
 ```
 
-- Claude's web assets are immutable, content-hashed files, so Chromium serves them from its cache without asking the server again. When Claude ships a new web build, the helper patches the new file within seconds; press `⌘R` to pick it up.
-- The helper only listens on `127.0.0.1` and only serves session ids, token counts and timestamps. No titles, prompts or replies.
-- "Context" is the input of the session's latest reply (uncached + cache read + cache write) plus its output.
+Claude's web assets are immutable, content-hashed files that Chromium serves from its local cache, so the appended badge runs with the app without any proxy, extension or debugging port. Restoring copies the backed-up original back byte for byte.
 
 ## Uninstall
 
-App: menu → **Uninstall…**. Command line: `~/.claude-ctx-badge/ctx-badge uninstall`. Both put Claude's original file back and delete `~/.claude-ctx-badge`. Press `⌘R` in Claude afterwards.
+macOS: menu → **Uninstall…**. Linux: tray menu → **Uninstall…**. Command line: `~/.claude-ctx-badge/ctx-badge uninstall`. Each puts Claude's original file back and removes all of Context Badge's files. Reload Claude afterwards.
 
-## Requirements
+## Command line
 
-macOS 13 or later and the Claude desktop app.
+The same binary works without the menu bar:
+
+```
+ctx-badge status      which Claude folders were found and whether each is patched
+ctx-badge patch       add the badge now
+ctx-badge restore     put Claude's original file back and pause
+ctx-badge edit        customize the badge
+ctx-badge serve       run the helper in the foreground
+ctx-badge install     install for this user (starts at login)
+ctx-badge uninstall   remove everything
+```
 
 ## Build from source
 
 Needs Go 1.24+, and Xcode for the macOS app.
 
 ```bash
+git clone https://github.com/Drawever/claude-context-badge && cd claude-context-badge
 ./build.sh
 ```
 
-This produces `dist/Context Badge.app`, `dist/ContextBadge.zip` (attach it to a GitHub release), `dist/ctx-badge` (the macOS command-line build) and `dist/ctx-badge-linux-amd64` / `-arm64`. Linux builds are cross-compiled and need no C toolchain. Builds are ad-hoc signed by default. To ship a download that opens without the Gatekeeper warning, sign with a Developer ID and notarize:
+This produces `dist/Context Badge.app`, `dist/ContextBadge.zip`, `dist/ctx-badge` (macOS command line) and `dist/ctx-badge-linux-amd64` / `-arm64` (cross-compiled, no C toolchain needed). To sign with a Developer ID and notarize:
 
 ```bash
-CODESIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=your-profile ./build.sh
+CODESIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=your-notarytool-profile ./build.sh
 ```
 
-The app icon is drawn by `assets/icon.swift`.
+The icons are drawn by `assets/icon.swift` and `assets/tray.swift`; the README images are rendered from `docs/*.html` by `docs/render.sh`.
 
 ## License
 
-MIT
+[MIT](LICENSE). Claude is a trademark of Anthropic, PBC. This project is not affiliated with Anthropic.

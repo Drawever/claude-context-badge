@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Source of docs/hero.png (rendered by docs/render.sh). Badge styles match badge.js. -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1280px; height: 760px; overflow: hidden;
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% 0%, #2a2f45 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 100%, #3a2a24 0%, transparent 55%),
+      #15161b;
+    display: grid; place-items: center; color: #e8e8ea;
+  }
+  .window {
+    width: 1120px; height: 640px; border-radius: 14px; overflow: hidden; display: flex;
+    background: #1f1f23; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08);
+    position: relative;
+  }
+  /* sidebar */
+  .side { width: 380px; background: #191a1e; border-right: 1px solid rgba(255,255,255,.06); padding: 14px 10px; }
+  .lights { display: flex; gap: 8px; padding: 2px 6px 16px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+  .search { height: 32px; border-radius: 8px; background: rgba(255,255,255,.06); margin: 0 4px 14px; padding: 0 12px;
+    display: flex; align-items: center; color: #8b8b93; gap: 8px; }
+  .new { margin: 0 4px 16px; height: 32px; border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 10px; color: #d6d6da; }
+  .new b { width: 18px; height: 18px; border-radius: 5px; background: #d97757; display: grid; place-items: center; color: #1b1b1f; font-size: 14px; }
+  h6 { font: 600 11px/1 -apple-system, sans-serif; color: #7c7c85; letter-spacing: .3px; padding: 6px 10px 8px; text-transform: uppercase; }
+  .row { display: flex; align-items: center; height: 34px; padding: 0 8px 0 10px; border-radius: 8px; gap: 8px; margin-bottom: 1px; }
+  .row.sel { background: rgba(255,255,255,.08); }
+  .row .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d9d9de; }
+  .row.sel .t { color: #fff; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.2); border-top-color: #d97757; flex: none; }
+  /* the badge — same look as badge.js */
+  .b {
+    flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px 0 15px; border-radius: 999px;
+    font: 500 10.5px/18px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.2px; white-space: nowrap;
+    color: color-mix(in srgb, var(--c) 30%, #f2f2f2);
+    background: radial-gradient(circle at 8px 50%, var(--c) 3px, transparent 3.5px), color-mix(in srgb, var(--c) 20%, transparent);
+    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .l0 { --c: #3b82f6; } .l1 { --c: #22c55e; } .l2 { --c: #f59e0b; } .l3 { --c: #ef4444; }
+  /* main pane */
+  .main { flex: 1; display: flex; flex-direction: column; padding: 26px 40px; gap: 18px; }
+  .top { display: flex; align-items: center; gap: 10px; color: #cfcfd4; font-weight: 600; font-size: 14px; }
+  .msg { max-width: 560px; border-radius: 12px; padding: 14px 16px; background: rgba(255,255,255,.04); }
+  .msg.me { align-self: flex-end; background: rgba(255,255,255,.08); }
+  .ln { height: 9px; border-radius: 5px; background: rgba(255,255,255,.13); margin: 7px 0; }
+  .composer { margin-top: auto; height: 74px; border-radius: 14px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  /* callout */
+  .callout { position: absolute; left: 402px; top: 168px; width: 300px; padding: 14px 16px; border-radius: 12px;
+    background: #2a2b31; box-shadow: 0 14px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.1); }
+  .callout::before { content: ""; position: absolute; left: -7px; top: 22px; width: 14px; height: 14px; background: #2a2b31;
+    transform: rotate(45deg); box-shadow: -1px 1px 0 rgba(255,255,255,.1); }
+  .callout h4 { font-size: 14px; color: #fff; margin-bottom: 6px; }
+  .callout p { color: #b4b4bc; font-size: 12.5px; }
+  .callout .legend { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin-top: 12px; align-items: center; font-size: 12px; color: #c9c9cf; }
+</style></head><body>
+<div class="window">
+  <aside class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="search">⌕&nbsp; Search</div>
+    <div class="new"><b>+</b> New session</div>
+    <h6>Today</h6>
+    <div class="row sel"><span class="t">Refactor auth middleware</span><span class="b l2">290k · 38m</span></div>
+    <div class="row"><span class="t">Fix flaky checkout test</span><span class="spin"></span><span class="b l0">38k · 1m</span></div>
+    <div class="row"><span class="t">Migrate REST API to v2</span><span class="b l1">186k · 22m</span></div>
+    <div class="row"><span class="t">Design system tokens</span><span class="b l3">412k · 52m</span></div>
+    <div class="row"><span class="t">Write onboarding docs</span><span class="b l1">96k · 34m</span></div>
+    <h6 style="margin-top:10px">Yesterday</h6>
+    <div class="row"><span class="t">Investigate memory leak</span><span class="b l3">655k · 19h</span></div>
+    <div class="row"><span class="t">Landing page copy</span><span class="b l2">220k · 21h</span></div>
+    <div class="row"><span class="t">Release notes 1.4</span><span class="b l0">12k · 23h</span></div>
+    <div class="row"><span class="t">Database index tuning</span><span class="b l2">148k · 1d</span></div>
+  </aside>
+  <section class="main">
+    <div class="top">Refactor auth middleware</div>
+    <div class="msg me"><div class="ln" style="width:380px"></div><div class="ln" style="width:250px"></div></div>
+    <div class="msg"><div class="ln" style="width:520px"></div><div class="ln" style="width:490px"></div><div class="ln" style="width:300px"></div></div>
+    <div class="msg me"><div class="ln" style="width:300px"></div></div>
+    <div class="msg"><div class="ln" style="width:510px"></div><div class="ln" style="width:420px"></div></div>
+    <div class="composer"></div>
+  </section>
+  <div class="callout">
+    <h4>290k tokens · idle 38 min</h4>
+    <p>A big session whose prompt cache is getting old. Compact it or wrap it up before the cache expires.</p>
+    <div class="legend">
+      <span class="b l0">blue</span><span>small, or active right now</span>
+      <span class="b l1">green</span><span>&lt; 100k, or idle 15–30 min</span>
+      <span class="b l2">orange</span><span>&lt; 300k, or idle 30–45 min</span>
+      <span class="b l3">red</span><span>≥ 300k and idle ≥ 45 min</span>
+    </div>
+  </div>
+</div>
+</body></html>
