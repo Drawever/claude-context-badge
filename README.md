@@ -31,6 +31,7 @@ The Claude desktop app doesn't show how big a session's context is or how long i
 - **Context size per session**: the tokens in the conversation's latest turn (`290k`), read from Claude Code's own transcripts
 - **Idle time per session**: how long since its last activity (`38m`, `19h`, `2d`)
 - **Color by urgency**: a big session only turns red once it has also been idle long enough for its cache to be at risk
+- **Prompt cache warning**: once the open session has been idle 30 minutes, a card behind its prompt box says when its prompt cache expires, or that it already has
 - **Live**: updates every 30 seconds, and as you scroll or switch sessions
 - **Several Claude apps**: works with every Claude desktop app and data folder on the machine, including custom ones (`Claude-B`, …)
 - **Survives Claude updates**: when Claude ships a new web build, the badge is added to it within seconds and shows from the next start
@@ -86,6 +87,15 @@ The color is the **lower** of the size level and the idle level:
 
 A 400k session you're actively working in stays blue. The same session left idle for 50 minutes turns red, because the next message would re-process all 400k tokens.
 
+## The prompt cache card
+
+When the session you have open has been idle for 30 minutes or more, a slim card peeks out from behind its prompt box, colored like its badge:
+
+- `412k context · idle 38m · prompt cache expires in ~21m`
+- `412k context · idle 2h · cache expired: the next message re-reads it all`
+
+It disappears as soon as the session is active again.
+
 ## The menu
 
 <p align="center">
@@ -100,7 +110,7 @@ A 400k session you're actively working in stays blue. The same session left idle
 
 ## Customize
 
-Choose **Customize Badge…** (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Change the thresholds, colors or text, save, wait about 10 seconds, then quit and reopen Claude. Delete the file to go back to the built-in badge.
+Choose **Customize Badge…** (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Change the thresholds, colors or text, save, wait about 10 seconds, then quit and reopen Claude. Delete the file to go back to the built-in badge. A customized badge doesn't get later improvements to the built-in one: to pick them up, delete your copy and customize again.
 
 ## FAQ
 

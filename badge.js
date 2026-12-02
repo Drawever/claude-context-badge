@@ -4,6 +4,7 @@
 // Color = the lower of two levels, so a big session only turns red once it has sat idle:
 //   size: blue < 50k, green < 100k, orange < 300k, red ≥ 300k
 //   idle: blue < 15m, green < 30m, orange < 45m, red ≥ 45m (the 1h cache is about to lapse)
+// Once the open session has been idle 30 min, a card also peeks out from behind its prompt box.
 (() => {
   const URL = 'http://127.0.0.1:47821/sessions';
   const ID = 'ctx-badge';
@@ -35,10 +36,23 @@
       margin-inline-end: calc(var(--df-row-ctl-inset, calc((var(--df-row-h, 32px) - var(--df-row-ctl, 24px)) / 2))
         + var(--df-row-ctl, 24px) + 4px - var(--df-row-px, 8px));
     }
-    .ctx-badge-row[data-ctx-level="0"] { --ctx-c: #3b82f6; }
-    .ctx-badge-row[data-ctx-level="1"] { --ctx-c: #22c55e; }
-    .ctx-badge-row[data-ctx-level="2"] { --ctx-c: #f59e0b; }
-    .ctx-badge-row[data-ctx-level="3"] { --ctx-c: #ef4444; }
+    :is(.ctx-badge-row, .ctx-badge-card)[data-ctx-level="0"] { --ctx-c: #3b82f6; }
+    :is(.ctx-badge-row, .ctx-badge-card)[data-ctx-level="1"] { --ctx-c: #22c55e; }
+    :is(.ctx-badge-row, .ctx-badge-card)[data-ctx-level="2"] { --ctx-c: #f59e0b; }
+    :is(.ctx-badge-row, .ctx-badge-card)[data-ctx-level="3"] { --ctx-c: #ef4444; }
+
+    /* The card behind the prompt box: a separate layer, flush with the box's top edge. */
+    .ctx-badge-card {
+      position: fixed; z-index: 1; pointer-events: none; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center;
+      height: 24px; padding: 0 12px; border-radius: 12px 12px 0 0;
+      font: 500 11px/1 ui-sans-serif, -apple-system, system-ui, sans-serif;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: color-mix(in srgb, var(--ctx-c) 35%, var(--cds-text-primary, #f2f2f2));
+      background: color-mix(in srgb, var(--ctx-c) 16%, var(--cds-bg-primary, #262624));
+      box-shadow: inset 0 0.5px 0 0.5px color-mix(in srgb, var(--ctx-c) 45%, transparent);
+    }
+    .ctx-badge-card[hidden] { display: none; }
   `;
 
   const sizeLevel = t => t < 50e3 ? 0 : t < 100e3 ? 1 : t < 300e3 ? 2 : 3;
@@ -51,9 +65,60 @@
     return h < 48 ? `${h}h` : `${Math.floor(h / 24)}d`;
   };
 
+  // ── The card behind the prompt box of the open session.
+  const CARD_AFTER = 30 * 6e4, CACHE = 60 * 6e4;
+  const cards = new Map(); // prompt box → card element
+  const boxSize = new ResizeObserver(() => paintCards(Date.now())); // e.g. a multi-line prompt, a resized sidebar
+  const sessionOf = box => {
+    const id = box.closest('[data-session-id]')?.getAttribute('data-session-id')
+      ?? decodeURIComponent(location.pathname.match(/^\/epitaxy\/([^/]+)/)?.[1] ?? '');
+    return data[id] ? id : data['local_' + id] ? 'local_' + id : null;
+  };
+  // The visible rounded box: the prompt input itself or the nearest rounded ancestor.
+  const frameOf = input => {
+    for (let el = input, i = 0; el && i < 6; el = el.parentElement, i++) {
+      if (parseFloat(getComputedStyle(el).borderTopLeftRadius) >= 10) return el;
+    }
+    return input;
+  };
+  const cardText = (d, idle) => {
+    const left = CACHE - idle;
+    return left > 0
+      ? `${size(d.tokens)} context · idle ${ago(idle)} · prompt cache expires in ~${ago(left)}`
+      : `${size(d.tokens)} context · idle ${ago(idle)} · cache expired: the next message re-reads it all`;
+  };
+  const paintCards = now => {
+    const seen = new Set();
+    for (const input of document.querySelectorAll('.epitaxy-prompt-input')) {
+      const box = frameOf(input);
+      seen.add(box);
+      let card = cards.get(box);
+      const id = sessionOf(input), d = id && data[id];
+      const idle = d?.last ? now - d.last : 0;
+      const r = box.getBoundingClientRect();
+      const show = d && d.tokens != null && idle >= CARD_AFTER && r.width > 120 && r.height > 0;
+      if (!show) { if (card) card.hidden = true; continue; }
+      if (!card) {
+        card = document.body.appendChild(Object.assign(document.createElement('div'), { className: `${ID}-card` }));
+        cards.set(box, card);
+        boxSize.observe(box);
+      }
+      const inset = Math.max(16, parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0);
+      const text = cardText(d, idle), lvl = String(Math.min(sizeLevel(d.tokens), idleLevel(idle)));
+      if (card.textContent !== text) card.textContent = text;
+      if (card.dataset.ctxLevel !== lvl) card.dataset.ctxLevel = lvl;
+      Object.assign(card.style, { left: `${r.left + inset}px`, width: `${r.width - 2 * inset}px`, top: `${r.top - 24}px` });
+      card.hidden = false;
+    }
+    for (const [box, card] of cards) if (!seen.has(box) || !box.isConnected) {
+      card.remove(); cards.delete(box); boxSize.unobserve(box);
+    }
+  };
+
   let data = {};
   const paint = () => {
     const now = Date.now();
+    paintCards(now);
     for (const row of document.querySelectorAll('[data-row-key^="code:local_"]')) {
       const el = row.querySelector('[data-row-main-button]');
       if (!el) continue;
@@ -75,9 +140,12 @@
   let queued = false; // batch DOM bursts; our own attribute writes don't retrigger (childList only)
   const obs = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } });
   obs.observe(document.body, { childList: true, subtree: true });
+  const onResize = () => paintCards(Date.now()); // the prompt box moves with the window, not just the DOM
+  addEventListener('resize', onResize);
   const timer = setInterval(load, 30_000);
   load();
   window.__ctxBadge = { stop() { clearInterval(timer); obs.disconnect(); style.remove();
+    removeEventListener('resize', onResize); cards.forEach(c => c.remove()); cards.clear(); boxSize.disconnect();
     document.querySelectorAll('.ctx-badge-row').forEach(r => { r.classList.remove('ctx-badge-row');
       delete r.dataset.ctx; delete r.dataset.ctxLevel; }); } };
   console.log('[ctx-badge] running — window.__ctxBadge.stop() to remove');
