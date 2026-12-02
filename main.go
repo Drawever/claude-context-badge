@@ -24,6 +24,7 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha1"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/binary"
@@ -195,7 +196,6 @@ const (
 
 var (
 	keyRE     = regexp.MustCompile(`^1/0/https://assets-proxy\.anthropic\.com/claude-ai/v2/assets/v1/index-[A-Za-z0-9_-]+\.js$`)
-	htmlRE    = regexp.MustCompile(`^1/0/https://claude\.ai/`)
 	preloadRE = regexp.MustCompile(`rel="modulepreload" href="https://assets-proxy\.anthropic\.com/claude-ai/v2/assets/v1/(index-[\w-]+\.js)"`)
 	encRE     = regexp.MustCompile(`(?i)\x00content-encoding:([a-z0-9-]+)`)
 	clenRE    = regexp.MustCompile(`(?i)(\x00content-length:)\d+`)
@@ -352,31 +352,139 @@ func fixHeaders(s0 []byte, newLen int) ([]byte, error) {
 	return out, nil
 }
 
-func startupNames(cacheDir string) map[string]bool {
+// Chromium names each cache file after its key: the first 8 bytes of SHA-1("1/0/" + URL), little-endian, in hex.
+// So the few entries we need are opened directly instead of scanning the cache (often 100k+ files).
+const assetBase = "https://assets-proxy.anthropic.com/claude-ai/v2/assets/v1/"
+
+// The claude.ai page the desktop app loads; it names the start-up script in a <link rel=modulepreload>.
+var pageURLs = []string{"https://claude.ai/epitaxy?coldLaunch=1", "https://claude.ai/epitaxy", "https://claude.ai/"}
+
+func entryPath(cacheDir, url string) string {
+	sum := sha1.Sum([]byte("1/0/" + url))
+	return filepath.Join(cacheDir, fmt.Sprintf("%016x_0", binary.LittleEndian.Uint64(sum[:8])))
+}
+
+// lookup returns the cache file for url, if present (its stored key is checked, so a hash collision can't match).
+func lookup(cacheDir, url string) (string, bool) {
+	p := entryPath(cacheDir, url)
+	f, err := os.Open(p)
+	if err != nil {
+		return "", false
+	}
+	defer f.Close()
+	want := "1/0/" + url
+	head := make([]byte, 24+len(want))
+	if n, _ := io.ReadFull(f, head); n < len(head) || binary.LittleEndian.Uint64(head) != magicH ||
+		int(binary.LittleEndian.Uint32(head[12:])) != len(want) || string(head[24:]) != want {
+		return "", false
+	}
+	return p, true
+}
+
+func pageNames(cacheDir string) map[string]bool {
 	names := map[string]bool{}
-	for _, cf := range cacheFiles(cacheDir, htmlRE) {
-		e, err := readEntry(cf.path)
+	for _, u := range pageURLs {
+		p, ok := lookup(cacheDir, u)
+		if !ok {
+			continue
+		}
+		e, err := readEntry(p)
 		if err != nil {
 			continue
 		}
-		html, err := decode(e.body, e.enc)
-		if err != nil {
-			continue
-		}
-		for _, m := range preloadRE.FindAllSubmatch(html, -1) {
-			names[string(m[1])] = true
+		if html, err := decode(e.body, e.enc); err == nil {
+			for _, m := range preloadRE.FindAllSubmatch(html, -1) {
+				names[string(m[1])] = true
+			}
 		}
 	}
-	if len(names) == 0 { // page not cached (e.g. that Claude hasn't run lately): recognize the entry script itself
-		if n := newestEntryScript(cacheDir); n != "" {
+	return names
+}
+
+func startupNames(cacheDir string) map[string]bool {
+	names := pageNames(cacheDir)
+	if len(names) == 0 { // page not cached (that Claude hasn't run lately): use the entry script found by a past scan
+		if n := knownEntryScript(cacheDir); n != "" {
 			names[n] = true
 		}
 	}
 	return names
 }
 
+func startupEntries(cacheDir string) []cacheFile {
+	var out []cacheFile
+	for name := range startupNames(cacheDir) {
+		if p, ok := lookup(cacheDir, assetBase+name); ok {
+			out = append(out, cacheFile{p, "1/0/" + assetBase + name})
+		}
+	}
+	return out
+}
+
+// ── Fallback for a cache without the page: find the entry script by scanning (slow), once, and remember it.
+
+var (
+	scriptsFile = filepath.Join(stateDir, "entry-scripts.json") // {cache folder: index-*.js}
+	fbMu        sync.Mutex
+	lastScan    = map[string]time.Time{}
+)
+
+func knownEntryScripts() map[string]string {
+	m := map[string]string{}
+	if b, err := os.ReadFile(scriptsFile); err == nil {
+		json.Unmarshal(b, &m)
+	}
+	return m
+}
+
+func knownEntryScript(cacheDir string) string {
+	fbMu.Lock()
+	defer fbMu.Unlock()
+	if n := knownEntryScripts()[cacheDir]; n != "" {
+		if _, ok := lookup(cacheDir, assetBase+n); ok {
+			return n
+		}
+	}
+	return ""
+}
+
+// findEntryScripts scans the caches that have neither the page nor a remembered entry script.
+// Each cache is scanned at most every 30 minutes; the app runs this in the background only.
+func findEntryScripts() (found bool) {
+	for _, p := range profiles() {
+		c := p.cache()
+		if len(startupNames(c)) > 0 {
+			continue
+		}
+		fbMu.Lock()
+		recent := time.Since(lastScan[c]) < 30*time.Minute
+		if !recent {
+			lastScan[c] = time.Now()
+		}
+		fbMu.Unlock()
+		if recent {
+			continue
+		}
+		start := time.Now()
+		n := newestEntryScript(c)
+		logf("scanned %s cache for its start-up script in %s: %q", p.Name, time.Since(start).Round(time.Millisecond), n)
+		if n == "" {
+			continue
+		}
+		fbMu.Lock()
+		m := knownEntryScripts()
+		m[c] = n
+		if b, err := json.Marshal(m); err == nil {
+			writeAtomic(scriptsFile, b, 0o644)
+		}
+		fbMu.Unlock()
+		found = true
+	}
+	return found
+}
+
 // newestEntryScript returns the most recently cached index-*.js that is claude.ai's entry script
-// (it starts with globalThis.__earlyRun; the other index-*.js chunks don't).
+// (it starts with globalThis.__earlyRun; the other index-*.js chunks don't). Slow: reads every entry's key.
 func newestEntryScript(cacheDir string) string {
 	files := cacheFiles(cacheDir, keyRE)
 	mtime := map[string]time.Time{}
@@ -402,17 +510,6 @@ func newestEntryScript(cacheDir string) string {
 }
 
 func baseName(key string) string { return key[strings.LastIndex(key, "/")+1:] }
-
-func startupEntries(cacheDir string) []cacheFile {
-	names := startupNames(cacheDir)
-	var out []cacheFile
-	for _, cf := range cacheFiles(cacheDir, keyRE) {
-		if names[baseName(cf.key)] {
-			out = append(out, cf)
-		}
-	}
-	return out
-}
 
 // patchFile appends the badge. Returns true if it changed the file.
 func patchFile(path string, badge []byte, backupDir string) (bool, error) {
@@ -527,7 +624,9 @@ func watch() {
 				logf("patched %s — press %s in Claude (or reopen it) to load the badge", name, reloadKey)
 			}
 		}
-		time.Sleep(10 * time.Second)
+		if !findEntryScripts() {
+			time.Sleep(10 * time.Second)
+		}
 	}
 }
 
@@ -641,6 +740,7 @@ func main() {
 		uninstall()
 	case "patch":
 		os.Remove(offFlag)
+		findEntryScripts()
 		if ready, _ := claudeState(); ready == 0 {
 			err = errors.New("couldn't find Claude's start-up script in the cache; open Claude once and retry")
 			break

@@ -63,7 +63,15 @@ else
   codesign --force --sign - "$APP"
 fi
 codesign --verify --strict "$APP"
+# The command-line copy needs its own signature: the app's one refers to the bundle's Info.plist,
+# and macOS kills a binary whose signature doesn't match.
 cp "$APP/Contents/MacOS/ContextBadge" dist/ctx-badge
+if [ -n "${CODESIGN_ID:-}" ]; then
+  codesign --force --options runtime --timestamp --identifier local.claude-ctx-badge.cli --sign "$CODESIGN_ID" dist/ctx-badge
+else
+  codesign --force --identifier local.claude-ctx-badge.cli --sign - dist/ctx-badge
+fi
+codesign --verify --strict dist/ctx-badge
 ditto -c -k --keepParent "$APP" dist/ContextBadge.zip
 
 if [ -n "${NOTARY_PROFILE:-}" ]; then

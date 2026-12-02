@@ -60,7 +60,7 @@ func setNotice(s string) {
 }
 
 func appWatch() {
-	time.Sleep(time.Second)
+	updateStatus() // show the real state right away
 	for {
 		if !fileExists(offFlag) {
 			if done := patchAll(15 * time.Second); len(done) > 0 {
@@ -69,7 +69,11 @@ func appWatch() {
 			}
 		}
 		updateStatus()
-		time.Sleep(10 * time.Second)
+		// Slow fallback for a Claude folder without the cached page; after the patch so it never delays it.
+		// When it finds a script, loop straight away to patch it.
+		if !findEntryScripts() {
+			time.Sleep(10 * time.Second)
+		}
 	}
 }
 
