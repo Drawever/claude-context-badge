@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	reloadKey = "⌘R"
-	label     = "local.claude-ctx-badge"
+	reopenHint = "quit Claude (⌘Q) and open it again"
+	quitKey    = " (⌘Q)"
+	label      = "local.claude-ctx-badge"
 )
 
 var plistPath = filepath.Join(home, "Library", "LaunchAgents", label+".plist")
@@ -133,7 +134,7 @@ func install() error {
 		ok("Badge added to Claude")
 	}
 	fmt.Println()
-	ok("Done. Press ⌘R in Claude (or reopen it) to see the badges.")
+	ok("Done. If Claude is open, %s to see the badges.", reopenHint)
 	fmt.Printf("  Customize: %s edit\n  Uninstall: %s uninstall\n", bin, bin)
 	return nil
 }
@@ -142,7 +143,7 @@ func uninstall() {
 	launchctl("bootout", gui()+"/"+label) // stop first so it doesn't re-patch while we restore
 	os.Remove(plistPath)
 	ok("Helper stopped and removed")
-	ok("Restored %d Claude file(s) (press ⌘R in Claude, or reopen it)", restoreAll())
+	ok("Restored %d Claude file(s); %s to remove the badges", restoreAll(), reopenHint)
 	os.RemoveAll(stateDir)
 	ok("Removed %s", stateDir)
 }

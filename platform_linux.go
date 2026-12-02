@@ -15,7 +15,10 @@ import (
 	"time"
 )
 
-const reloadKey = "Ctrl+R"
+const (
+	reopenHint = "quit Claude and open it again"
+	quitKey    = ""
+)
 
 //go:embed assets/icon-256.png
 var appIconPNG []byte
@@ -160,7 +163,7 @@ func install() error {
 	if !helperUp() {
 		return fmt.Errorf("it didn't start; see %s", logPath)
 	}
-	ok("Running. Press %s in Claude (or reopen it) to see the badges.", reloadKey)
+	ok("Running. If Claude is open, %s to see the badges.", reopenHint)
 	return nil
 }
 
@@ -168,6 +171,6 @@ func uninstall() {
 	exec.Command("pkill", "-f", installedBin+" app").Run()
 	removeDesktopFiles()
 	ok("Removed the autostart and app-menu entries")
-	ok("Restored %d Claude file(s) (press %s in Claude, or reopen it)", removeAllData(), reloadKey)
+	ok("Restored %d Claude file(s); %s to remove the badges", removeAllData(), reopenHint)
 	ok("Removed %s", stateDir)
 }

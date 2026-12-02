@@ -96,7 +96,7 @@ func onTrayReady() {
 				}
 			case <-uninst.ClickedCh:
 				if confirm("Uninstall Context Badge?",
-					"This puts Claude's original file back and removes Context Badge, its settings and its autostart entry. Press "+reloadKey+" in Claude afterwards.") {
+					"This puts Claude's original file back and removes Context Badge, its settings and its autostart entry. Quit and reopen Claude afterwards.") {
 					removeDesktopFiles()
 					removeAllData()
 					systray.Quit()

@@ -91,7 +91,7 @@ func goMenuAction(tag C.int) {
 		}
 	case 4:
 		if ask("Uninstall Context Badge?",
-			"This puts Claude's original file back, removes the login item and its settings, and moves the app to the Trash. Press ⌘R in Claude afterwards.",
+			"This puts Claude's original file back, removes the login item and its settings, and moves the app to the Trash. Quit and reopen Claude afterwards.",
 			"Uninstall", "Cancel") {
 			C.setLoginItem(0)
 			removeAllData()

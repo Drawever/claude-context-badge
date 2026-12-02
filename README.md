@@ -33,7 +33,7 @@ The Claude desktop app doesn't show how big a session's context is or how long i
 - **Color by urgency**: a big session only turns red once it has also been idle long enough for its cache to be at risk
 - **Live**: updates every 30 seconds, and as you scroll or switch sessions
 - **Several Claude apps**: works with every Claude desktop app and data folder on the machine, including custom ones (`Claude-B`, …)
-- **Survives Claude updates**: when Claude ships a new web build, the badge is added to it within seconds
+- **Survives Claude updates**: when Claude ships a new web build, the badge is added to it within seconds and shows from the next start
 - **Menu bar app (macOS) and tray app (Linux)**: pause, customize, open at login, one-click uninstall
 - **Customizable**: thresholds, colors and layout live in one small JavaScript file
 - **Private and local**: nothing leaves your computer, and no titles, prompts or replies are read or served
@@ -49,7 +49,9 @@ Paste this in Terminal. It installs the latest release into Applications and ope
 curl -fsSL https://github.com/oukhrib/claude-context-badge/releases/latest/download/ContextBadge.zip -o /tmp/cb.zip && ditto -x -k /tmp/cb.zip /Applications && open "/Applications/Context Badge.app"
 ```
 
-Then press **⌘R** in Claude. That's it: Context Badge adds itself to your login items (macOS shows "Login Item Added") and its icon appears in the menu bar.
+If Claude is open, quit it (**⌘Q**) and open it again. That's it: Context Badge adds itself to your login items (macOS shows "Login Item Added") and its icon appears in the menu bar.
+
+A reload (⌘R) isn't enough the first time: Claude keeps the start-up script it already loaded in memory, so the badge appears once Claude starts again. The menu tells you when that's needed.
 
 You can also download **ContextBadge.zip** from [Releases](https://github.com/oukhrib/claude-context-badge/releases/latest) and open it. The app is signed but not yet notarized by Apple, so macOS blocks it the first time: open **System Settings → Privacy & Security** and click **Open Anyway** once.
 
@@ -63,7 +65,7 @@ For the [official Claude desktop app for Linux](https://code.claude.com/docs/en/
 curl -fsSL https://raw.githubusercontent.com/oukhrib/claude-context-badge/main/install.sh | bash
 ```
 
-Or download `ctx-badge-linux-amd64` / `ctx-badge-linux-arm64` from [Releases](https://github.com/oukhrib/claude-context-badge/releases/latest) and run it with `install`. It adds **Context Badge** to your app menu and to autostart, and starts a tray icon. Reload Claude with **Ctrl+R**.
+Or download `ctx-badge-linux-amd64` / `ctx-badge-linux-arm64` from [Releases](https://github.com/oukhrib/claude-context-badge/releases/latest) and run it with `install`. It adds **Context Badge** to your app menu and to autostart, and starts a tray icon. If Claude is open, quit it and open it again.
 
 Tray icons show in KDE, Xfce, Cinnamon and Budgie, and in GNOME with the AppIndicator extension (on by default in Ubuntu).
 
@@ -98,7 +100,7 @@ A 400k session you're actively working in stays blue. The same session left idle
 
 ## Customize
 
-Choose **Customize Badge…** (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Change the thresholds, colors or text, save, wait about 10 seconds and press ⌘R (Ctrl+R on Linux) in Claude. Delete the file to go back to the built-in badge.
+Choose **Customize Badge…** (or run `ctx-badge edit`). It copies the built-in badge to `~/.claude-ctx-badge/badge.js` and opens it. Change the thresholds, colors or text, save, wait about 10 seconds, then quit and reopen Claude. Delete the file to go back to the built-in badge.
 
 ## FAQ
 
@@ -117,8 +119,11 @@ No. It decorates the session list of the Claude desktop app (Code tab). The CLI 
 **Does it send my data anywhere?**
 No. A small helper on your computer reads token counts and timestamps from Claude Code's local files and serves them only to `127.0.0.1`. It never reads or serves session titles, prompts or replies, and makes no network requests.
 
+**I installed it but don't see any numbers.**
+Quit Claude (⌘Q) and open it again. A reload (⌘R) reuses the copy of Claude's start-up script that's already in memory, so the badge only appears once Claude starts again. The menu bar says "Badge on" once Claude is really showing it.
+
 **Will a Claude update break it?**
-New Claude web builds are picked up automatically. If Anthropic changes the sidebar's structure, the badges may stop appearing until Context Badge is updated; Claude itself keeps working normally.
+New Claude web builds are picked up automatically: when Claude loads a new build, the badge is added to it and returns the next time Claude starts. If Anthropic changes the sidebar's structure, the badges may stop appearing until Context Badge is updated; Claude itself keeps working normally.
 
 **Is this made by Anthropic?**
 No. It's an unofficial community tool and isn't affiliated with or endorsed by Anthropic.
@@ -143,7 +148,7 @@ Claude's web assets are immutable, content-hashed files that Chromium serves fro
 
 ## Uninstall
 
-macOS: menu → **Uninstall…**. Linux: tray menu → **Uninstall…**. Command line: `~/.claude-ctx-badge/ctx-badge uninstall`. Each puts Claude's original file back and removes all of Context Badge's files. Reload Claude afterwards.
+macOS: menu → **Uninstall…**. Linux: tray menu → **Uninstall…**. Command line: `~/.claude-ctx-badge/ctx-badge uninstall`. Each puts Claude's original file back and removes all of Context Badge's files. Quit and reopen Claude afterwards to remove the badges.
 
 ## Command line
 

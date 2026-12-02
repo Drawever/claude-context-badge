@@ -1,5 +1,5 @@
 // claude-ctx-badge — the badge Claude runs at start-up. Built into the binary;
-// to customize, run `ctx-badge edit` (copies this to ~/.claude-ctx-badge/badge.js), save, press ⌘R in Claude.
+// to customize, run `ctx-badge edit` (copies this to ~/.claude-ctx-badge/badge.js), save, then quit and reopen Claude.
 //
 // Color = the lower of two levels, so a big session only turns red once it has sat idle:
 //   size: blue < 50k, green < 100k, orange < 300k, red ≥ 300k

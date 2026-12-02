@@ -11,7 +11,8 @@
 // How: GET /sessions returns {local_id: {"tokens": n, "last": ms}} (no titles or content), and the badge
 // (badge.js) is appended to the start-up script claude.ai loads (index-*.js) inside Claude's Chromium disk
 // cache. Those assets are immutable, so Chromium serves them from the cache. When Claude ships a new web
-// build, `serve` patches the new file within seconds; ⌘R in Claude loads it.
+// build, `serve` patches the new file within seconds; it loads the next time Claude starts.
+// (A reload isn't enough: Chromium keeps the script the open page already ran in memory.)
 //
 // Chromium "simple cache" entry (<hash>_0), version 5:
 //
@@ -42,6 +43,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/klauspost/compress/zstd"
@@ -178,7 +180,13 @@ func collect() map[string]sessionInfo {
 	return out
 }
 
+// lastBadgeHit is when a badge running in Claude last asked for data (unix ns): proof that Claude shows it.
+var lastBadgeHit atomic.Int64
+
 func handleSessions(w http.ResponseWriter, r *http.Request) {
+	if prev := lastBadgeHit.Swap(time.Now().UnixNano()); time.Since(time.Unix(0, prev)) > 150*time.Second {
+		logf("Claude is showing the badge")
+	}
 	body, _ := json.Marshal(collect())
 	h := w.Header()
 	h.Set("Content-Type", "application/json")
@@ -621,7 +629,7 @@ func watch() {
 	for {
 		if _, err := os.Stat(offFlag); err != nil {
 			for _, name := range patchAll(15 * time.Second) {
-				logf("patched %s — press %s in Claude (or reopen it) to load the badge", name, reloadKey)
+				logf("patched %s — %s to load the badge", name, reopenHint)
 			}
 		}
 		if !findEntryScripts() {
@@ -713,7 +721,7 @@ func edit() error {
 			return err
 		}
 	}
-	fmt.Printf("Editing %s — save it, wait ~10 s, then press %s in Claude.\nDelete the file to go back to the built-in badge.\n", userBadge, reloadKey)
+	fmt.Printf("Editing %s — save it, wait ~10 s, then %s.\nDelete the file to go back to the built-in badge.\n", userBadge, reopenHint)
 	return openText(userBadge)
 }
 
@@ -750,10 +758,10 @@ func main() {
 		} else {
 			fmt.Println("already patched")
 		}
-		fmt.Println("Press " + reloadKey + " in Claude (or reopen it) to load it.")
+		fmt.Println("If Claude is open, " + reopenHint + " to load it.")
 	case "restore":
 		os.WriteFile(offFlag, nil, 0o644)
-		fmt.Printf("restored %d file(s); auto-patching is off until you run `patch`. Press %s in Claude.\n", restoreAll(), reloadKey)
+		fmt.Printf("restored %d file(s); auto-patching is off until you run `patch`. %s to remove the badges.\n", restoreAll(), reopenHint)
 	case "status":
 		status()
 	case "edit":
