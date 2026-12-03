@@ -2,9 +2,10 @@ package main
 
 /*
 #cgo CFLAGS: -fobjc-arc -mmacosx-version-min=13.0
-#cgo LDFLAGS: -framework AppKit -framework ServiceManagement -mmacosx-version-min=13.0
+#cgo LDFLAGS: -framework AppKit -framework ServiceManagement -framework WebKit -mmacosx-version-min=13.0
 #include <stdlib.h>
 void runApp(void);
+void showWebWindow(const char *url, const char *title);
 void setStatus(const char *l1, const char *l2, int paused);
 int loginItemStatus(void);
 int setLoginItem(int on);
@@ -54,9 +55,23 @@ func ask(title, text, yes, no string) bool {
 	return C.ask(t, x, y, n) == 1
 }
 
+// alert shows a message (from the menu, so on the main thread) and logs it.
+func alert(title, text string) {
+	logf("%s", text)
+	ask(title, text, "OK", "")
+}
+
+// showPage shows one of the helper's pages (Color Rules) in a window of this app.
+func showPage(url, title string) {
+	u, t := cs(url), cs(title)
+	C.showWebWindow(u, t)
+	C.free(unsafe.Pointer(u))
+	C.free(unsafe.Pointer(t))
+}
+
 //export goAppReady
 func goAppReady() {
-	logf("Context Badge started")
+	logf("Context Badge %s started", version)
 	removeLegacyAgents() // the app replaces the command-line helper (same port)
 	if !fileExists(firstRunFlag) {
 		if !strings.HasPrefix(C.GoString(C.bundlePath()), "/Applications/") &&
@@ -78,8 +93,8 @@ func goMenuAction(tag C.int) {
 		go updateStatus()
 	case 1:
 		togglePause()
-	case 2:
-		openBadgeEditor()
+	case 2: // Color Rules…, or the app opened again while it runs
+		openColorRules()
 	case 3: // open at login
 		switch C.loginItemStatus() {
 		case 1:

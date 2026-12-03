@@ -1,12 +1,13 @@
 // claude-ctx-badge — the badge Claude runs at start-up. Built into the binary;
-// to customize, run `ctx-badge edit` (copies this to ~/.claude-ctx-badge/badge.js), save, then quit and reopen Claude.
+// to change its code, run `ctx-badge edit` (copies this to ~/.claude-ctx-badge/badge.js), save, then quit and reopen Claude.
 //
-// Color = the lower of two levels, so a big session only turns red once it has sat idle:
+// Color = the lower of two levels, so a big session only turns red once it has sat idle. Where each level
+// starts comes with the data, from Color Rules in the app's menu. By default:
 //   size: blue < 50k, green < 100k, orange < 300k, red ≥ 300k
 //   idle: blue < 15m, green < 30m, orange < 45m, red ≥ 45m (the 1h cache is about to lapse)
 // Once the open session has been idle 30 min, a card also peeks out from behind its prompt box.
 (() => {
-  const URL = 'http://127.0.0.1:47821/sessions';
+  const URL = 'http://127.0.0.1:47821/badge';
   const ID = 'ctx-badge';
   window.__ctxBadge?.stop?.();
 
@@ -55,8 +56,12 @@
     .ctx-badge-card[hidden] { display: none; }
   `;
 
-  const sizeLevel = t => t < 50e3 ? 0 : t < 100e3 ? 1 : t < 300e3 ? 2 : 3;
-  const idleLevel = ms => ms < 15 * 6e4 ? 0 : ms < 30 * 6e4 ? 1 : ms < 45 * 6e4 ? 2 : 3;
+  // Where green, orange and red start: tokens, and minutes idle.
+  let rules = { tokens: [50e3, 100e3, 300e3], minutes: [15, 30, 45] };
+  const steps = s => Array.isArray(s) && s.length === 3 && s.every((v, i) => v > 0 && (i === 0 || v > s[i - 1]));
+  const level = (v, starts) => starts.filter(s => v >= s).length;
+  const sizeLevel = t => level(t, rules.tokens);
+  const idleLevel = ms => level(ms / 6e4, rules.minutes);
   const size = t => t >= 1e6 ? `${(t / 1e6).toFixed(1)}M` : `${Math.round(t / 1e3)}k`;
   const ago = ms => {
     const m = Math.max(0, Math.floor(ms / 6e4));
@@ -132,10 +137,22 @@
       if (el.dataset.ctxLevel !== lvl) el.dataset.ctxLevel = lvl;
     }
   };
+  let loadedAt = 0;
   const load = async () => {
-    try { data = await (await fetch(URL, { cache: 'no-store' })).json(); paint(); }
-    catch (e) { console.warn('[ctx-badge] helper not reachable:', e.message); }
+    loadedAt = Date.now();
+    try {
+      let res = await fetch(URL, { cache: 'no-store' });
+      if (res.status === 404) res = await fetch(URL.replace(/badge$/, 'sessions'), { cache: 'no-store' }); // an older helper
+      const got = await res.json();
+      data = got.sessions ?? got;
+      if (steps(got.rules?.tokens) && steps(got.rules?.minutes)) rules = got.rules;
+      paint();
+    } catch (e) { console.warn('[ctx-badge] helper not reachable:', e.message); }
   };
+  // Coming back to Claude (e.g. after saving Color Rules): refresh now rather than at the next tick.
+  const onBack = () => { if (document.visibilityState === 'visible' && Date.now() - loadedAt > 2000) load(); };
+  addEventListener('focus', onBack);
+  document.addEventListener('visibilitychange', onBack);
 
   let queued = false; // batch DOM bursts; our own attribute writes don't retrigger (childList only)
   const obs = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } });
@@ -145,7 +162,9 @@
   const timer = setInterval(load, 30_000);
   load();
   window.__ctxBadge = { stop() { clearInterval(timer); obs.disconnect(); style.remove();
-    removeEventListener('resize', onResize); cards.forEach(c => c.remove()); cards.clear(); boxSize.disconnect();
+    removeEventListener('resize', onResize); removeEventListener('focus', onBack);
+    document.removeEventListener('visibilitychange', onBack);
+    cards.forEach(c => c.remove()); cards.clear(); boxSize.disconnect();
     document.querySelectorAll('.ctx-badge-row').forEach(r => { r.classList.remove('ctx-badge-row');
       delete r.dataset.ctx; delete r.dataset.ctxLevel; }); } };
   console.log('[ctx-badge] running — window.__ctxBadge.stop() to remove');

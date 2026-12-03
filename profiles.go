@@ -10,7 +10,8 @@ import (
 )
 
 // A Claude desktop data folder ("profile"). Each Claude app instance has its own: the default is
-// ~/Library/Application Support/Claude, but a second app or a custom launch can use another one
+// ~/Library/Application Support/Claude (macOS), ~/.config/Claude (Linux), %APPDATA%\Claude or
+// %LOCALAPPDATA%\Claude-Data\<package> (Windows), but a second app or a custom launch can use another one
 // (e.g. Claude-B), passed to Chromium as --user-data-dir. Each has its own sessions and its own web cache.
 type profile struct {
 	Dir     string // the data folder
@@ -52,43 +53,38 @@ func dataDirFromPsLine(line string) string {
 func looksLikeClaude(dir string) bool {
 	return fileExists(filepath.Join(dir, "Cache", "Cache_Data")) &&
 		(fileExists(filepath.Join(dir, "claude-code-sessions")) || fileExists(filepath.Join(dir, "claude_desktop_config.json")) ||
-			fileExists(filepath.Join(dir, "config.json")) && strings.HasPrefix(filepath.Base(dir), "Claude"))
+			fileExists(filepath.Join(dir, "config.json")) && strings.Contains(strings.ToLower(filepath.Base(dir)), "claude"))
 }
 
-// profiles finds every Claude data folder: the ones running Claude apps use, plus Claude* folders in
-// Application Support. CTX_BADGE_PROFILES (colon-separated folders) replaces discovery, for tests.
+// profiles finds every Claude data folder: the ones running Claude apps use, plus the usual places
+// (dataDirCandidates). CTX_BADGE_PROFILES (a list of folders, like PATH) replaces discovery, for tests.
 func profiles() []profile {
 	var dirs []string
 	running := map[string]bool{}
 	if v := os.Getenv("CTX_BADGE_PROFILES"); v != "" {
-		dirs = strings.Split(v, ":")
+		dirs = filepath.SplitList(v)
 	} else {
 		for _, d := range runningDataDirs() {
-			d = filepath.Clean(d)
-			running[d] = true
+			running[pathKey(d)] = true
 			dirs = append(dirs, d)
 		}
-		entries, _ := os.ReadDir(dataRoot())
-		for _, e := range entries {
-			if e.IsDir() && strings.HasPrefix(e.Name(), "Claude") {
-				dirs = append(dirs, filepath.Join(dataRoot(), e.Name()))
-			}
-		}
+		dirs = append(dirs, dataDirCandidates()...)
 	}
 	seen := map[string]bool{}
 	var out []profile
 	for _, d := range dirs {
 		d = filepath.Clean(d)
-		if seen[d] || !looksLikeClaude(d) {
+		key := pathKey(d)
+		if seen[key] || !looksLikeClaude(d) {
 			continue
 		}
-		seen[d] = true
+		seen[key] = true
 		name := filepath.Base(d)
-		if filepath.Dir(d) != dataRoot() { // a folder elsewhere: keep backup folders apart
-			sum := sha256.Sum256([]byte(d))
+		if pathKey(filepath.Dir(d)) != pathKey(dataRoot()) { // a folder elsewhere: keep backup folders apart
+			sum := sha256.Sum256([]byte(key))
 			name += "-" + hex.EncodeToString(sum[:4])
 		}
-		out = append(out, profile{Dir: d, Name: name, Running: running[d]})
+		out = append(out, profile{Dir: d, Name: name, Running: running[key]})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	migrateBackups()

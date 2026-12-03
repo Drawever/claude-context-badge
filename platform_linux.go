@@ -16,12 +16,22 @@ import (
 )
 
 const (
-	reopenHint = "quit Claude and open it again"
-	quitKey    = ""
+	reopenHint    = "quit Claude and open it again"
+	quitKey       = ""
+	uninstallText = "This puts Claude's original file back and removes Context Badge, its settings and its autostart entry. Quit and reopen Claude afterwards."
 )
 
-//go:embed assets/icon-256.png
-var appIconPNG []byte
+var (
+	//go:embed assets/icon-256.png
+	appIconPNG []byte
+	//go:embed assets/tray.png
+	trayIcon []byte
+	//go:embed assets/tray-paused.png
+	trayIconPaused []byte
+)
+
+// trayAvailable: a desktop session with D-Bus (not, say, an SSH login), so a tray icon can show.
+func trayAvailable() bool { return os.Getenv("DBUS_SESSION_BUS_ADDRESS") != "" }
 
 func xdg(env, def string) string {
 	if v := os.Getenv(env); v != "" {
@@ -64,6 +74,16 @@ func runningDataDirs() []string {
 
 func openText(path string) error { return exec.Command("xdg-open", path).Start() }
 func openLog(path string) error  { return exec.Command("xdg-open", path).Start() }
+
+// showPage opens one of the helper's pages (Color Rules) in the default browser.
+func showPage(url, title string) {
+	cmd := exec.Command("xdg-open", url)
+	if err := cmd.Start(); err != nil {
+		logf("open %s: %v", title, err)
+		return
+	}
+	go cmd.Wait()
+}
 
 // appModeDefault: started with no arguments inside a desktop session (double-click, app menu).
 func appModeDefault() bool {
@@ -136,6 +156,16 @@ func confirm(title, text string) bool {
 	return true
 }
 
+// alert shows a message with zenity or kdialog when one is installed, and logs it.
+func alert(title, text string) {
+	logf("%s", text)
+	if p, err := exec.LookPath("zenity"); err == nil {
+		exec.Command(p, "--info", "--title="+title, "--text="+text, "--width=380").Run()
+	} else if p, err := exec.LookPath("kdialog"); err == nil {
+		exec.Command(p, "--title", title, "--msgbox", text).Run()
+	}
+}
+
 func startDetached(bin string, args ...string) error {
 	cmd := exec.Command(bin, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
@@ -171,6 +201,11 @@ func uninstall() {
 	exec.Command("pkill", "-f", installedBin+" app").Run()
 	removeDesktopFiles()
 	ok("Removed the autostart and app-menu entries")
-	ok("Restored %d Claude file(s); %s to remove the badges", removeAllData(), reopenHint)
+	n, err := removeAllData()
+	if err != nil {
+		warn("%v", err)
+		return
+	}
+	ok("Restored %d Claude file(s); %s to remove the badges", n, reopenHint)
 	ok("Removed %s", stateDir)
 }

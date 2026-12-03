@@ -4,6 +4,7 @@
 #   dist/ContextBadge.zip     what users download
 #   dist/ctx-badge            the same program, for the command-line installer
 #   dist/ctx-badge-linux-*    Linux (x86_64, arm64): run it once; it adds a tray icon and starts at login
+#   dist/ContextBadge-windows-*.exe   Windows (x64, ARM64): the same, from wherever the .exe is
 #
 # Signing: ad-hoc by default (fine for your own Mac; downloaded copies need "Open Anyway" in
 # System Settings → Privacy & Security). For a download that opens normally, sign and notarize:
@@ -22,7 +23,7 @@ CLANG="$(xcrun -f clang)"
 rm -rf dist && mkdir -p dist
 for arch in arm64 amd64; do
   carch=$([ $arch = amd64 ] && echo x86_64 || echo arm64)
-  CC="$CLANG -arch $carch" GOOS=darwin GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "dist/bin-$arch" .
+  CC="$CLANG -arch $carch" GOOS=darwin GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "dist/bin-$arch" .
 done
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -52,6 +53,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHumanReadableCopyright</key><string>MIT License. Unofficial; not made by Anthropic.</string>
 </dict></plist>
@@ -81,7 +83,13 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
 fi
 # Linux (x86_64 + arm64): one static binary each, no cgo
 for arch in amd64 arm64; do
-  CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "dist/ctx-badge-linux-$arch" .
+  CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "dist/ctx-badge-linux-$arch" .
 done
 echo "built dist/ctx-badge-linux-amd64, dist/ctx-badge-linux-arm64"
+# Windows (x64 + ARM64): one portable .exe each, no cgo, built as a GUI program (no console window)
+for arch in amd64 arm64; do
+  name=$([ $arch = amd64 ] && echo x64 || echo arm64)
+  CGO_ENABLED=0 GOOS=windows GOARCH=$arch go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=$VERSION" -o "dist/ContextBadge-windows-$name.exe" .
+done
+echo "built dist/ContextBadge-windows-x64.exe, dist/ContextBadge-windows-arm64.exe"
 echo "built $APP ($(lipo -archs "$APP/Contents/MacOS/ContextBadge")), dist/ContextBadge.zip ($(du -h dist/ContextBadge.zip | cut -f1))"

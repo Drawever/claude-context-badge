@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Source of docs/rules.png (rendered by docs/render.sh): the Color Rules window around the real page, ../rules.html. -->
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 640px; height: 500px; overflow: hidden; display: grid; place-items: center;
+    font: 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    background: linear-gradient(160deg, #6b7a99 0%, #8e8aa8 45%, #b7a0a0 100%);
+  }
+  .win {
+    width: 460px; border-radius: 12px; overflow: hidden; background: #262628;
+    box-shadow: 0 22px 60px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.2);
+  }
+  .title {
+    height: 32px; position: relative; display: flex; align-items: center; justify-content: center;
+    color: #e6e6ea; font-weight: 600; background: #2c2c2f; border-bottom: .5px solid rgba(0,0,0,.6);
+  }
+  .dots { position: absolute; left: 12px; display: flex; gap: 8px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #56565a; }
+  .dots i:first-child { background: #ff5f57; }
+  iframe { display: block; width: 460px; height: 360px; border: 0; }
+</style></head><body>
+<div class="win">
+  <div class="title"><span class="dots"><i></i><i></i><i></i></span>Color Rules</div>
+  <iframe src="../rules.html"></iframe>
+</div>
+</body></html>

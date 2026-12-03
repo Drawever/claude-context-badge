@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Color Rules · Context Badge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16'%3E%3Crect x='1.75' y='3.25' width='18.5' height='9.5' rx='4.75' fill='none' stroke='%233b82f6' stroke-width='1.5'/%3E%3Ccircle cx='7' cy='8' r='2.4' fill='%233b82f6'/%3E%3Cpath d='M11.8 8h4.8' stroke='%233b82f6' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --blue: #3b82f6; --green: #22c55e; --orange: #f59e0b; --red: #ef4444;
+    --bg: #f6f6f7; --fg: #1d1d1f; --muted: #6b6b70; --line: #c8c8cd; --field: #fff;
+    --accent: #2563eb; --ring: rgba(37, 99, 235, .3); --ok: #15803d; --err: #dc2626;
+    --note: #fff5e1; --note-line: #f2c46d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #262628; --fg: #f1f1f2; --muted: #a0a0a6; --line: #4b4b50; --field: #1c1c1e;
+      --accent: #3b82f6; --ring: rgba(59, 130, 246, .35); --ok: #4ade80; --err: #f87171;
+      --note: #3b301b; --note-line: #7d5d22;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--fg); cursor: default; -webkit-user-select: none; user-select: none;
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  main { padding: 16px 20px 18px; }
+  p { margin: 0; }
+  .lead { color: var(--muted); margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; padding: 0 0 6px; }
+  td { padding: 4px 0; white-space: nowrap; }
+  td:first-child { width: 92px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  .blue { background: var(--blue); } .green { background: var(--green); }
+  .orange { background: var(--orange); } .red { background: var(--red); }
+  .dim { color: var(--muted); }
+  input {
+    width: 58px; margin: 0 5px; padding: 3px 7px; font: inherit; text-align: right;
+    color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 6px;
+    -webkit-user-select: text; user-select: text;
+  }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+  input.bad { border-color: var(--err); }
+  .last td { padding-top: 8px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 12px; }
+  #msg { min-height: 19px; margin-top: 8px; }
+  #msg.ok { color: var(--ok); }
+  #msg.err { color: var(--err); }
+  footer { display: flex; gap: 8px; margin-top: 10px; }
+  .grow { flex: 1; }
+  button {
+    min-width: 76px; padding: 4px 14px; font: inherit; color: var(--fg);
+    background: var(--field); border: 1px solid var(--line); border-radius: 6px;
+  }
+  button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+  button:disabled { opacity: .55; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .note {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 12px; padding: 8px 10px;
+    background: var(--note); border: 1px solid var(--note-line); border-radius: 8px;
+  }
+  .note span { flex: 1; }
+  .note[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="note" id="custom" hidden>
+    <span>You use your own badge code (badge.js), which doesn't read these rules.</span>
+    <button type="button" id="builtin">Use the built-in badge</button>
+  </div>
+  <p class="lead">Each badge gets one color from the session's context size and one from how long it has been idle, and shows the lower of the two. So a big session only turns red once it has also sat idle.</p>
+  <form id="form" novalidate autocomplete="off">
+    <table>
+      <thead><tr><th></th><th>Context size</th><th>Idle time</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><i class="dot blue"></i>Blue</td>
+          <td><span class="dim">under</span><input id="t0" inputmode="decimal" maxlength="7" aria-label="Blue: context size under, in thousands of tokens"><span class="dim">k</span></td>
+          <td><span class="dim">under</span><input id="m0" inputmode="numeric" maxlength="2" aria-label="Blue: idle time under, in minutes"><span class="dim">min</span></td>
+        </tr>
+        <tr>
+          <td><i class="dot green"></i>Green</td>
+          <td><span class="dim">under</span><input id="t1" inputmode="decimal" maxlength="7" aria-label="Green: context size under, in thousands of tokens"><span class="dim">k</span></td>
+          <td><span class="dim">under</span><input id="m1" inputmode="numeric" maxlength="2" aria-label="Green: idle time under, in minutes"><span class="dim">min</span></td>
+        </tr>
+        <tr>
+          <td><i class="dot orange"></i>Orange</td>
+          <td><span class="dim">under</span><input id="t2" inputmode="decimal" maxlength="7" aria-label="Orange: context size under, in thousands of tokens"><span class="dim">k</span></td>
+          <td><span class="dim">under</span><input id="m2" inputmode="numeric" maxlength="2" aria-label="Orange: idle time under, in minutes"><span class="dim">min</span></td>
+        </tr>
+        <tr class="last">
+          <td><i class="dot red"></i>Red</td>
+          <td id="t3"></td>
+          <td id="m3"></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="hint">Claude's prompt cache lasts an hour, so idle times go up to 60 minutes.</p>
+    <p id="msg" role="status"></p>
+    <footer>
+      <button type="button" id="defaults">Defaults</button>
+      <span class="grow"></span>
+      <button type="button" id="close">Cancel</button>
+      <button type="submit" id="save" class="primary">Save</button>
+    </footer>
+  </form>
+</main>
+<script>
+(() => {
+  // Filled in by the helper: {rules, defaults: {tokens: [3], minutes: [3]}, key, custom: bool}. Opened as a
+  // plain file (docs/rules.html), the page shows the defaults.
+  const preview = { tokens: [50000, 100000, 300000], minutes: [15, 30, 45] };
+  const D = /*DATA*/null || { rules: preview, defaults: preview, key: '', custom: false };
+  const $ = id => document.getElementById(id);
+  const tokIn = [0, 1, 2].map(i => $('t' + i)), minIn = [0, 1, 2].map(i => $('m' + i));
+  // In the macOS app the page runs in a window of Context Badge's own, which it asks to fit or close.
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ctx;
+  const k = t => String(Math.round(t / 100) / 10); // 50000 → "50", 52500 → "52.5"
+
+  const num = input => {
+    const s = input.value.trim().replace(',', '.');
+    return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+  };
+  // The rules in the form, and what's wrong with them: the first problem, and the fields to mark.
+  const read = () => {
+    const kt = tokIn.map(num), mins = minIn.map(num), bad = [];
+    let err = '';
+    kt.forEach((v, i) => {
+      if (!(v >= 1 && v <= 10000)) { bad.push(tokIn[i]); err = err || 'Context sizes go from 1k to 10000k.'; }
+      else if (i > 0 && v <= kt[i - 1]) { bad.push(tokIn[i]); err = err || 'Each context size has to be bigger than the one above it.'; }
+    });
+    mins.forEach((v, i) => {
+      if (!(Number.isInteger(v) && v >= 1 && v <= 60)) { bad.push(minIn[i]); err = err || 'Idle times are whole minutes, from 1 to 60.'; }
+      else if (i > 0 && v <= mins[i - 1]) { bad.push(minIn[i]); err = err || 'Each idle time has to be longer than the one above it.'; }
+    });
+    return { rules: { tokens: kt.map(v => Math.round(v * 1000)), minutes: mins }, err, bad };
+  };
+  const mark = bad => [...tokIn, ...minIn].forEach(el => el.classList.toggle('bad', bad.includes(el)));
+  const update = () => { // red starts where orange ends
+    const t = num(tokIn[2]), m = num(minIn[2]);
+    $('t3').textContent = t > 0 ? `${k(Math.round(t * 1000))}k or more` : '';
+    $('m3').textContent = m > 0 ? `${m} min or more` : '';
+  };
+  const fill = r => {
+    r.tokens.forEach((t, i) => { tokIn[i].value = k(t); });
+    r.minutes.forEach((m, i) => { minIn[i].value = m; });
+    mark([]);
+    update();
+  };
+  const fit = () => {
+    const h = document.querySelector('main').offsetHeight;
+    if (native) native.postMessage({ height: h });
+    else try { window.resizeTo(window.outerWidth, h + window.outerHeight - window.innerHeight); } catch (e) {}
+  };
+  const say = (text, kind) => { const el = $('msg'); el.textContent = text || ''; el.className = kind || ''; fit(); };
+  const closeWindow = () => {
+    if (native) return native.postMessage({ close: true });
+    window.close();
+    setTimeout(() => say('You can close this window now.'), 300); // a browser tab that can't close itself
+  };
+  const post = async (path, body) => {
+    try {
+      const res = await fetch(path, {
+        method: 'POST', body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', 'X-Ctx-Key': D.key },
+      });
+      return await res.json();
+    } catch (e) {
+      return { error: "Couldn't reach Context Badge. Is it still running?" };
+    }
+  };
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { rules, err, bad } = read();
+    mark(bad);
+    if (err) return say(err, 'err');
+    $('save').disabled = true;
+    const out = await post('/rules', rules);
+    $('save').disabled = false;
+    if (out.error) return say(out.error, 'err');
+    say(out.message, 'ok');
+    $('close').textContent = 'Done';
+  });
+  $('form').addEventListener('input', e => { e.target.classList.remove('bad'); update(); });
+  $('defaults').addEventListener('click', () => { fill(D.defaults); say(''); });
+  $('close').addEventListener('click', closeWindow);
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeWindow(); });
+  if (D.custom) {
+    $('custom').hidden = false;
+    $('builtin').addEventListener('click', async () => {
+      const out = await post('/rules/builtin', {});
+      if (out.error) return say(out.error, 'err');
+      $('custom').hidden = true;
+      say(out.message, 'ok');
+    });
+  }
+
+  fill(D.rules);
+  fit();
+  tokIn[0].focus();
+  tokIn[0].select();
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,9 @@
-// Menu bar UI for Context Badge (AppKit). The logic lives in Go; this file only draws the menu,
-// forwards clicks (goMenuAction) and wraps the macOS login-item API (SMAppService, macOS 13+).
+// Menu bar UI for Context Badge (AppKit). The logic lives in Go; this file only draws the menu, forwards
+// clicks (goMenuAction), shows the helper's Color Rules page in a window (WebKit) and wraps the macOS
+// login-item API (SMAppService, macOS 13+).
 #import <Cocoa/Cocoa.h>
 #import <ServiceManagement/ServiceManagement.h>
+#import <WebKit/WebKit.h>
 
 extern void goMenuAction(int tag);
 extern void goAppReady(void);
@@ -29,6 +31,94 @@ static NSImage *menuIcon(void) {
     img.template = YES;
     img.accessibilityDescription = @"Context Badge";
     return img;
+}
+
+// The app has no menu bar of its own, but this menu's shortcuts still work in its window:
+// ⌘X ⌘C ⌘V ⌘A ⌘Z in the fields, ⌘W to close.
+static NSMenu *shortcutsMenu(void) {
+    NSMenu *bar = [NSMenu new], *app = [NSMenu new], *edit = [[NSMenu alloc] initWithTitle:@"Edit"];
+    [bar addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = app;
+    [app addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
+    [bar addItemWithTitle:@"Edit" action:nil keyEquivalent:@""].submenu = edit;
+    [edit addItemWithTitle:@"Undo" action:@selector(undo:) keyEquivalent:@"z"];
+    [edit addItemWithTitle:@"Redo" action:@selector(redo:) keyEquivalent:@"Z"];
+    [edit addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+    [edit addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+    [edit addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+    [edit addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    return bar;
+}
+
+// A window showing one of the helper's pages (Color Rules). The page posts {height} to fit the window to
+// itself (the window shows once it has, so it never jumps) and {close: true} to close it.
+@interface CBPageWindow : NSObject <WKScriptMessageHandler, WKNavigationDelegate>
+@property(strong) NSWindow *window;
+@property(strong) WKWebView *web;
+@end
+
+@implementation CBPageWindow
+- (instancetype)init {
+    if (!(self = [super init])) return nil;
+    WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
+    cfg.websiteDataStore = [WKWebsiteDataStore nonPersistentDataStore]; // the page keeps nothing
+    [cfg.userContentController addScriptMessageHandler:self name:@"ctx"];
+    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 360)
+                                              styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
+                                                backing:NSBackingStoreBuffered
+                                                  defer:YES];
+    self.window.releasedWhenClosed = NO;
+    self.window.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace;
+    self.web = [[WKWebView alloc] initWithFrame:self.window.contentView.bounds configuration:cfg];
+    self.web.navigationDelegate = self;
+    self.window.contentView = self.web;
+    return self;
+}
+- (void)load:(NSURL *)url title:(NSString *)title {
+    self.window.title = title;
+    [self.web loadRequest:[NSURLRequest requestWithURL:url]];
+    if (self.window.visible) [self show]; // already open: bring it forward (the page reloads in it)
+}
+- (void)show {
+    if (!self.window.visible) [self.window center];
+    [NSApp activateIgnoringOtherApps:YES];
+    [self.window makeKeyAndOrderFront:nil];
+    [self.window makeFirstResponder:self.web];
+}
+- (void)userContentController:(WKUserContentController *)ucc didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (![message.body isKindOfClass:NSDictionary.class]) return;
+    NSDictionary *m = message.body;
+    if ([m[@"close"] boolValue]) {
+        [self.window close];
+    } else if ([m[@"height"] isKindOfClass:NSNumber.class]) {
+        NSRect frame = self.window.frame;
+        NSRect content = [self.window contentRectForFrameRect:frame];
+        content.size.height = MIN(MAX([m[@"height"] doubleValue], 120), 800);
+        NSRect fitted = [self.window frameRectForContentRect:content];
+        fitted.origin.y = NSMaxY(frame) - fitted.size.height; // keep the top edge where it is
+        [self.window setFrame:fitted display:YES];
+        if (!self.window.visible) [self show];
+    }
+}
+- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)nav {
+    if (!self.window.visible) [self show]; // a page that doesn't post its height
+}
+- (void)webView:(WKWebView *)web didFailProvisionalNavigation:(WKNavigation *)nav withError:(NSError *)error {
+    NSLog(@"page: %@", error);
+    NSString *html = [NSString stringWithFormat:
+        @"<p style='font:13px -apple-system;padding:16px'>Couldn't open this page: %@</p>", error.localizedDescription];
+    [self.web loadHTMLString:html baseURL:nil];
+}
+@end
+
+static CBPageWindow *gPage;
+
+void showWebWindow(const char *url, const char *title) {
+    NSURL *u = [NSURL URLWithString:[NSString stringWithUTF8String:url]];
+    NSString *t = [NSString stringWithUTF8String:title];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!gPage) gPage = [CBPageWindow new];
+        [gPage load:u title:t];
+    });
 }
 
 @interface CBDelegate : NSObject <NSApplicationDelegate, NSMenuDelegate>
@@ -67,7 +157,7 @@ static NSImage *menuIcon(void) {
     self.line2.hidden = YES;
     [m addItem:[NSMenuItem separatorItem]];
     self.toggle = [self add:m title:@"Pause Badge" tag:A_TOGGLE key:@""];
-    [self add:m title:@"Customize Badge…" tag:A_EDIT key:@","];
+    [self add:m title:@"Color Rules…" tag:A_EDIT key:@","];
     [self add:m title:@"Show Log" tag:A_LOG key:@""];
     [m addItem:[NSMenuItem separatorItem]];
     self.login = [self add:m title:@"Open at Login" tag:A_LOGIN key:@""];
@@ -75,8 +165,15 @@ static NSImage *menuIcon(void) {
     [m addItem:[NSMenuItem separatorItem]];
     [self add:m title:@"Quit Context Badge" tag:A_QUIT key:@"q"];
     self.item.menu = m;
+    NSApp.mainMenu = shortcutsMenu();
 
     goAppReady();
+}
+// Opened again while it runs (Finder, Spotlight), e.g. because its icon is hidden behind the notch:
+// show the Color Rules window, so the app visibly answers.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible {
+    goMenuAction(A_EDIT);
+    return NO;
 }
 - (void)menuWillOpen:(NSMenu *)menu {
     SMAppServiceStatus s = SMAppService.mainAppService.status;

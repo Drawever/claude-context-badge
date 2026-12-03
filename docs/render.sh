@@ -4,10 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 PROFILE="$(mktemp -d)"; trap 'rm -rf "$PROFILE"' EXIT
-shot() { # file width height
+shot() { # file width height [chrome flags]
   "$CHROME" --headless=new --user-data-dir="$PROFILE" --hide-scrollbars --force-device-scale-factor=2 \
-    --window-size="$2,$3" --screenshot="$PWD/${1%.html}.png" "file://$PWD/$1" >/dev/null 2>&1
+    --window-size="$2,$3" "${@:4}" --screenshot="$PWD/${1%.html}.png" "file://$PWD/$1" >/dev/null 2>&1
   echo "rendered ${1%.html}.png"
 }
 shot hero.html 1280 760
 shot menu.html 720 460
+shot rules.html 640 500 --force-dark-mode

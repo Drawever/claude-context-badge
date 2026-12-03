@@ -127,7 +127,7 @@ func install() error {
 	ok("Helper running on 127.0.0.1:%d (starts at login, re-patches Claude after updates)", port)
 
 	os.Remove(offFlag)
-	if ready, _ := claudeState(); ready == 0 {
+	if claudeState().ready == 0 {
 		warn("Claude's start-up file isn't cached yet. Open Claude once; the helper patches it within a minute.")
 	} else {
 		patchAll(0)
@@ -143,7 +143,8 @@ func uninstall() {
 	launchctl("bootout", gui()+"/"+label) // stop first so it doesn't re-patch while we restore
 	os.Remove(plistPath)
 	ok("Helper stopped and removed")
-	ok("Restored %d Claude file(s); %s to remove the badges", restoreAll(), reopenHint)
+	n, _ := restoreAll()
+	ok("Restored %d Claude file(s); %s to remove the badges", n, reopenHint)
 	os.RemoveAll(stateDir)
 	ok("Removed %s", stateDir)
 }

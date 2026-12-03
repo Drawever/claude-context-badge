@@ -1,32 +1,30 @@
+//go:build linux || windows
+
 package main
 
-// Linux tray icon (StatusNotifierItem over D-Bus, pure Go). Shows in KDE, Xfce, Cinnamon, Budgie and in
-// GNOME with the AppIndicator extension (on by default in Ubuntu).
+// The tray icon, pure Go. Linux: a StatusNotifierItem over D-Bus (KDE, Xfce, Cinnamon, Budgie, and GNOME
+// with the AppIndicator extension, on by default in Ubuntu). Windows: the notification area.
 
 import (
-	_ "embed"
 	"os"
 	"time"
 
 	"fyne.io/systray"
 )
 
-var (
-	//go:embed assets/tray.png
-	trayIcon []byte
-	//go:embed assets/tray-paused.png
-	trayIconPaused []byte
-)
-
 func runMenuBar() {
 	logToFile()
-	logf("Context Badge started")
+	logf("Context Badge %s started", version)
+	if helperUp() {
+		alert("Context Badge", "Context Badge is already running: look for its icon by the clock or in the panel.")
+		return
+	}
 	if err := installSelf(); err != nil {
 		logf("install: %v", err)
 	}
-	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") == "" {
+	if !trayAvailable() {
 		// No desktop session (e.g. started over SSH): run without a tray icon.
-		logf("no D-Bus session; running without a tray icon")
+		logf("no tray available; running without a tray icon")
 		startBackground()
 		select {}
 	}
@@ -46,7 +44,7 @@ func onTrayReady() {
 	line2.Hide()
 	systray.AddSeparator()
 	toggle := systray.AddMenuItem("Pause Badge", "Put Claude's original file back")
-	edit := systray.AddMenuItem("Customize Badge…", "Edit colors, thresholds and layout")
+	edit := systray.AddMenuItem("Color Rules…", "Choose the context size and idle time for each color")
 	showLog := systray.AddMenuItem("Show Log", "")
 	systray.AddSeparator()
 	login := systray.AddMenuItemCheckbox("Start at Login", "", autostartEnabled())
@@ -82,7 +80,7 @@ func onTrayReady() {
 			case <-toggle.ClickedCh:
 				togglePause()
 			case <-edit.ClickedCh:
-				openBadgeEditor()
+				openColorRules()
 			case <-showLog.ClickedCh:
 				openLog(logPath)
 			case <-login.ClickedCh:
@@ -95,12 +93,19 @@ func onTrayReady() {
 					login.Uncheck()
 				}
 			case <-uninst.ClickedCh:
-				if confirm("Uninstall Context Badge?",
-					"This puts Claude's original file back and removes Context Badge, its settings and its autostart entry. Quit and reopen Claude afterwards.") {
-					removeDesktopFiles()
-					removeAllData()
-					systray.Quit()
+				if !confirm("Uninstall Context Badge?", uninstallText) {
+					continue
 				}
+				os.WriteFile(offFlag, nil, 0o644) // no re-patching while Claude's files go back
+				if _, err := removeAllData(); err != nil {
+					logf("uninstall: %v", err)
+					alert("Context Badge", "Not uninstalled yet: "+err.Error()+
+						". Context Badge is paused until then; choose Uninstall again once Claude is closed.")
+					go updateStatus()
+					continue
+				}
+				removeDesktopFiles()
+				systray.Quit()
 			case <-quit.ClickedCh:
 				systray.Quit()
 			case <-time.After(time.Minute):
